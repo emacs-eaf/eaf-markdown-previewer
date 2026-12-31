@@ -24,6 +24,17 @@
         "markdown-it": "^14.5.0",
         "ws": "^8.23.4",
         "request": "npm:@cypress/request@^4.0.1",
-        "tar-fs": "^3.1.1"
+        "tar-fs": "^3.1.1",
+        "parse5": "8.1.1",
+        "parse5-htmlparser2-tree-adapter": "8.0.2",
+        "parse5-parser-stream": "8.1.1",
+        "katex": "0.19.6",
+        "vega": "6.5.0",
+        "vega-lite": "6.5.0",
+        "vega-loader": "5.1.8",
+        "css-what": "8.1.0"
+    },
+    "engines": {
+        "node": ">=22.12.0"
     }
 }

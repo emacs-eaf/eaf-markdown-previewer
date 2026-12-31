@@ -27,7 +27,9 @@ Each EAF buffer starts a Node renderer for one Markdown file and a private tempo
 
 Opening or saving a document no longer runs Mume command chunks, including chunks marked `run_on_save`. Mermaid diagrams and mathematical formulas still render. Documents that rely on generated command output need to include that output explicitly. The preview supports rich HTML and is not a sandbox for untrusted documents.
 
-Run `npm ci` and `npm test` to check the renderer without starting Emacs or a browser.
+Use Node.js 22.12 or newer (24 LTS recommended). Run `npm ci` and `npm test` to check HTML, math and Vega-Lite rendering without starting Emacs or a browser.
+
+Mume loads Vega 6 through its ES module entry. Keep the Vega packages and loader in sync when updating the lockfile. Separate copies of the Vega runtime utilities can cause charts to lose their axes or fail to render.
 
 ### Dependency List
 

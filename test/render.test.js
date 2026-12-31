@@ -14,6 +14,16 @@ test("preview one document over a private pipe", { timeout: 30000 }, async (t) =
     const source = [
         "# Hello 世界", "", "**bold** and $x^2$", "",
         "```mermaid", "graph LR", "A-->B", "```", "",
+        "```vega-lite",
+        JSON.stringify({
+            data: { values: [{ a: "A", b: 2 }] },
+            mark: "bar",
+            encoding: {
+                x: { field: "a", type: "nominal" },
+                y: { field: "b", type: "quantitative" },
+            },
+        }),
+        "```", "",
         "```node {cmd, run_on_save}", 'console.log("example")', "```",
     ].join("\n");
     await fs.writeFile(input, source);
@@ -35,6 +45,7 @@ test("preview one document over a private pipe", { timeout: 30000 }, async (t) =
     assert.equal(await next(), "ok");
     const light = await fs.readFile(output, "utf8");
     assert.match(light, /Hello 世界/);
+    assert.match(light, /mark-rect/);
     assert.match(light, /<strong>bold<\/strong>/);
     assert.match(light, /<span class="katex">/);
     assert.match(light, /<div class="mermaid">/);

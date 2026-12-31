@@ -3,9 +3,7 @@ const { readFile, rename, writeFile } = require("node:fs/promises");
 const os = require("os");
 const { createInterface } = require("node:readline");
 
-const mume = require("@shd101wyy/mume");
-
-async function render(inputFile, outputFile, darkMode) {
+async function render(mume, inputFile, outputFile, darkMode) {
     const configPath = path.resolve(os.homedir(), ".mume");
     await mume.init(configPath);
 
@@ -48,13 +46,20 @@ async function main() {
         throw new Error("Expected input and output paths from EAF");
     }
 
+    // Vega 6 loads asynchronously. Mume's ESM entry needs an explicit
+    // resource directory for themes, math fonts and offline scripts.
+    const mume = await import("@shd101wyy/mume");
+    mume.utility.setExtentensionDirectoryPath(
+        path.resolve(path.dirname(require.resolve("@shd101wyy/mume")), "..")
+    );
+
     const requests = createInterface({ input: process.stdin, crlfDelay: Infinity });
     for await (const theme of requests) {
         try {
             if (theme !== "dark" && theme !== "light") {
                 throw new Error("Expected a preview theme");
             }
-            await render(inputFile, outputFile, theme === "dark");
+            await render(mume, inputFile, outputFile, theme === "dark");
             process.stdout.write("ok\n");
         } catch (err) {
             const message = String(err.message || err).replace(/[\r\n]+/g, " ");
