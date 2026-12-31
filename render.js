@@ -1,7 +1,7 @@
 const path = require("path");
-const { readFile, writeFile } = require("node:fs/promises");
+const { readFile, rename, writeFile } = require("node:fs/promises");
 const os = require("os");
-const http = require("http");
+const { createInterface } = require("node:readline");
 
 const mume = require("@shd101wyy/mume");
 
@@ -17,7 +17,7 @@ async function render(inputFile, outputFile, darkMode) {
             mermaidTheme: darkMode ? "mermaid.dark.css" : "mermaid.css",
             codeBlockTheme: darkMode ? "atom-dark.css" : "atom-light.css",
             printBackground: true,
-            enableScriptExecution: true,
+            enableScriptExecution: false,
         },
     });
 
@@ -26,7 +26,8 @@ async function render(inputFile, outputFile, darkMode) {
         useRelativeFilePath: false,
         hideFrontMatter: true,
         isForPreview: false,
-        runAllCodeChunks: true,
+        runAllCodeChunks: false,
+        triggeredBySave: false,
     });
     const output = await engine.generateHTMLTemplateForExport(html, yamlConfig, {
         isForPrint: false,
@@ -35,18 +36,36 @@ async function render(inputFile, outputFile, darkMode) {
         embedLocalImages: false,
     });
 
-    await writeFile(outputFile, output);
+    // The buffer owns a private directory. Publish only complete previews.
+    const staging = outputFile + ".tmp";
+    await writeFile(staging, output, { mode: 0o600 });
+    await rename(staging, outputFile);
 }
 
-async function server_handler(req, resp) {
-    resp.writeHead(200, { "Content-Type": "text/plain" });
-    try {
-        const params = new URL(req.url, "http://127.0.0.1").searchParams;
-        await render(params.get("input_file"), params.get("output_file"), params.get("dark_mode") === "true");
-        resp.end("ok");
-    } catch (err) {
-        resp.end(err.message || String(err));
+async function main() {
+    const [, , inputFile, outputFile] = process.argv;
+    if (!inputFile || !outputFile) {
+        throw new Error("Expected input and output paths from EAF");
     }
+
+    const requests = createInterface({ input: process.stdin, crlfDelay: Infinity });
+    for await (const theme of requests) {
+        try {
+            if (theme !== "dark" && theme !== "light") {
+                throw new Error("Expected a preview theme");
+            }
+            await render(inputFile, outputFile, theme === "dark");
+            process.stdout.write("ok\n");
+        } catch (err) {
+            const message = String(err.message || err).replace(/[\r\n]+/g, " ");
+            process.stdout.write(`error: ${message}\n`);
+        }
+    }
+    // Mume watches its config directory, so exit when EAF closes the pipe.
+    process.exit(0);
 }
 
-http.createServer(server_handler).listen(Number(process.argv[2]), "127.0.0.1");
+main().catch(error => {
+    console.error(error);
+    process.exit(1);
+});

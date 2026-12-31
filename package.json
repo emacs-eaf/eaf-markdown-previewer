@@ -2,9 +2,9 @@
     "name": "eaf-markdown-previewer",
     "version": "1.0.0",
     "description": "",
-    "main": "server.js",
+    "main": "render.js",
     "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1"
+        "test": "node --test"
     },
     "repository": {
         "type": "git",

@@ -21,6 +21,14 @@ Markdown Previewer application for the [Emacs Application Framework](https://git
 
 If you want preview update in real-time when you changed markdown buffer, you need install my another plugin [auto-save](https://github.com/manateelazycat/auto-save)
 
+### Preview behavior
+
+Each EAF buffer starts a Node renderer for one Markdown file and a private temporary HTML file. Refreshes use a pipe instead of an HTTP port. The old `render.js <port>` interface is no longer supported.
+
+Opening or saving a document no longer runs Mume command chunks, including chunks marked `run_on_save`. Mermaid diagrams and mathematical formulas still render. Documents that rely on generated command output need to include that output explicitly. The preview supports rich HTML and is not a sandbox for untrusted documents.
+
+Run `npm ci` and `npm test` to check the renderer without starting Emacs or a browser.
+
 ### Dependency List
 
 | Package         | Description      |
