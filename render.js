@@ -1,36 +1,9 @@
 const path = require("path");
-const fs = require("fs");
+const { readFile, writeFile } = require("node:fs/promises");
 const os = require("os");
 const http = require("http");
-const url = require("url");
 
 const mume = require("@shd101wyy/mume");
-
-function readFile(file, options) {
-    return new Promise((resolve, reject) => {
-        fs.readFile(file, options, (error, text) => {
-            if (error) {
-                return reject(error.toString());
-            }
-            else {
-                return resolve(text.toString());
-            }
-        });
-    });
-}
-
-function writeFile(file, text, options) {
-    return new Promise((resolve, reject) => {
-        fs.writeFile(file, text, options, (error) => {
-            if (error) {
-                return reject(error.toString());
-            }
-            else {
-                return resolve();
-            }
-        });
-    });
-}
 
 async function render(inputFile, outputFile, darkMode) {
     const configPath = path.resolve(os.homedir(), ".mume");
@@ -48,47 +21,32 @@ async function render(inputFile, outputFile, darkMode) {
         },
     });
 
-    const inputString = await readFile(inputFile, {
-        encoding: "utf-8",
-    });
-    let html;
-    let yamlConfig;
-    ({ html, yamlConfig } = await engine.parseMD(inputString, {
+    const inputString = await readFile(inputFile, "utf8");
+    const { html, yamlConfig } = await engine.parseMD(inputString, {
         useRelativeFilePath: false,
         hideFrontMatter: true,
         isForPreview: false,
         runAllCodeChunks: true,
-    }));
-    html = await engine.generateHTMLTemplateForExport(html, yamlConfig, {
+    });
+    const output = await engine.generateHTMLTemplateForExport(html, yamlConfig, {
         isForPrint: false,
         isForPrince: false,
         offline: true,
         embedLocalImages: false,
     });
 
-    await writeFile(outputFile, html);
+    await writeFile(outputFile, output);
 }
 
 async function server_handler(req, resp) {
-    const q = url.parse(req.url, true).query;
-    const inputFile = q.input_file;
-    const outputFile = q.output_file;
-    const darkMode = q.dark_mode == "true";
-
-    resp.writeHead(200, {'Content-Type': 'text/plain'});
+    resp.writeHead(200, { "Content-Type": "text/plain" });
     try {
-	await render(inputFile, outputFile, darkMode);
-	resp.end('ok');
+        const params = new URL(req.url, "http://127.0.0.1").searchParams;
+        await render(params.get("input_file"), params.get("output_file"), params.get("dark_mode") === "true");
+        resp.end("ok");
     } catch (err) {
-	resp.end(err.message);
+        resp.end(err.message || String(err));
     }
 }
 
-async function main() {
-    const argv = process.argv;
-    const port = Number(argv[2]);
-    http.createServer(server_handler).listen(port);
-}
-
-main()
-
+http.createServer(server_handler).listen(Number(process.argv[2]), "127.0.0.1");
