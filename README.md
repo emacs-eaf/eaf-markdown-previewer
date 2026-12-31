@@ -3,39 +3,33 @@
   <img width="800" src="./screenshot.png">
 </p>
 
-Markdown Previewer application for the [Emacs Application Framework](https://github.com/emacs-eaf/emacs-application-framework), it's compatible with Github style, supports the rendering of Mermaid, Plantuml, Katex, Mathjax, etc.
+Preview Markdown files in the [Emacs Application Framework](https://github.com/emacs-eaf/emacs-application-framework). The preview follows saves and supports light and dark themes, syntax highlighting, tables, task lists, footnotes, math and diagrams.
 
-### Load application
+### Setup
 
-[Install EAF](https://github.com/emacs-eaf/emacs-application-framework#install) first, then add below code in your emacs config:
+[Install EAF](https://github.com/emacs-eaf/emacs-application-framework#install) and select the Markdown previewer. Use Node.js 22.12 or newer (24 LTS recommended). PlantUML diagrams also need a Java runtime on Emacs's PATH. The rest of the preview works without Java.
 
-```Elisp
+Add the following to your Emacs configuration:
+
+```elisp
 (add-to-list 'load-path "~/.emacs.d/site-lisp/emacs-application-framework/")
 (require 'eaf)
 (require 'eaf-markdown-previewer)
 ```
 
-### Using
-
-`M-x eaf-open` , select the markdown file you want to preview, preview will update when markdown file save.
-
-If you want preview update in real-time when you changed markdown buffer, you need install my another plugin [auto-save](https://github.com/manateelazycat/auto-save)
+Use `M-x eaf-open` to select a Markdown file. Save the file to refresh the preview. For automatic saves, see [auto-save](https://github.com/manateelazycat/auto-save).
 
 ### Preview behavior
 
-Each EAF buffer starts a Node renderer for one Markdown file and a private temporary HTML file. Refreshes use a pipe instead of an HTTP port. The old `render.js <port>` interface is no longer supported.
+Each buffer uses a Node process connected through a private pipe and a temporary HTML file. Relative links and images resolve against the Markdown file. Images can reference local files or remote URLs. Only preview documents you trust.
 
-Opening or saving a document no longer runs Mume command chunks, including chunks marked `run_on_save`. Mermaid diagrams and mathematical formulas still render. Documents that rely on generated command output need to include that output explicitly. The preview supports rich HTML and is not a sandbox for untrusted documents.
+- KaTeX renders math by default. Set `mathRenderingOption: MathJax` in the opening YAML front matter or use a `mathjax` code fence for MathJax.
+- Fences labeled `mermaid`, `plantuml` (or `puml`), `vega` and `vega-lite` produce static images. Supply inline chart data. External chart data and external PlantUML includes are disabled.
+- The renderer uses markdown-it. It filters raw HTML, blocks document scripts and displays command chunks as source code, including those marked `run_on_save`. Mume-specific extensions, configuration files and imports are no longer loaded. Include any generated output in the document.
 
-Use Node.js 22.12 or newer (24 LTS recommended). Run `npm ci` and `npm test` to check HTML, math and Vega-Lite rendering without starting Emacs or a browser.
+### Development
 
-Mume loads Vega 6 through its ES module entry. Keep the Vega packages and loader in sync when updating the lockfile. Separate copies of the Vega runtime utilities can cause charts to lose their axes or fail to render.
-
-### Dependency List
-
-| Package         | Description      |
-| :--------       | :------          |
-| python-markdown | Markdown preview |
+Run `npm ci` and `npm test` in this directory. Set `EAF_TEST_JAVA=1` to require a successful PlantUML render. Tests cover the bundled sample, rendering, refreshes and error recovery without launching Emacs or a browser.
 
 ### The keybinding of EAF Markdown Previewer.
 

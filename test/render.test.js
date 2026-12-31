@@ -1,11 +1,11 @@
-const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
-const { once } = require("node:events");
-const fs = require("node:fs/promises");
-const os = require("node:os");
-const path = require("node:path");
-const { createInterface } = require("node:readline");
-const test = require("node:test");
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createInterface } from "node:readline";
+import test from "node:test";
 
 test("preview one document over a private pipe", { timeout: 30000 }, async (t) => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "eaf-preview-"));
@@ -28,7 +28,7 @@ test("preview one document over a private pipe", { timeout: 30000 }, async (t) =
     ].join("\n");
     await fs.writeFile(input, source);
 
-    const worker = spawn(process.execPath, [path.resolve(__dirname, "../render.js"), input, output], {
+    const worker = spawn(process.execPath, [path.resolve(import.meta.dirname, "../render.js"), input, output], {
         env: { ...process.env, HOME: dir, USERPROFILE: dir },
         stdio: ["pipe", "pipe", "inherit"],
     });
@@ -45,11 +45,16 @@ test("preview one document over a private pipe", { timeout: 30000 }, async (t) =
     assert.equal(await next(), "ok");
     const light = await fs.readFile(output, "utf8");
     assert.match(light, /Hello 世界/);
-    assert.match(light, /mark-rect/);
+    const charts = Array.from(light.matchAll(/data:image\/svg\+xml;base64,([^"]+)/g),
+        match => Buffer.from(match[1], "base64").toString());
+    assert.equal(charts.length, 2);
+    assert.match(charts[0], /flowchart/);
+    assert.match(charts[1], /mark-rect/);
     assert.match(light, /<strong>bold<\/strong>/);
     assert.match(light, /<span class="katex">/);
     assert.match(light, /<div class="mermaid">/);
-    assert.match(light, /<div class="output-div"><\/div>/);
+    assert.match(light, /example/);
+    assert.doesNotMatch(light, /<script|<iframe/i);
     assert.equal(await fs.readFile(input, "utf8"), source);
 
     worker.stdin.write("unexpected\nlight\ndark\n");

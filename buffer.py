@@ -45,17 +45,11 @@ class AppBuffer(BrowserBuffer):
 
         self.draw_progressbar = True
 
-        # Check puml code and Java is installed.
-        with open(url, "r", encoding="utf-8", errors="ignore") as f:
-            import shutil
-            if "```puml" in f.read() and shutil.which("java") is None:
-                message_to_emacs("Have PlantUML code in file '{}', you need to install Java to preview normally.".format(os.path.basename(url)))
-
         self.file_watcher = QFileSystemWatcher(self)
         self.file_watcher.fileChanged.connect(self.on_file_changed)
         self.file_watcher.addPath(url)
 
-        # Keep Mume warm. Only the theme travels over the pipe after startup.
+        # Keep the renderer warm. Only the theme travels over the pipe after startup.
         self.renderer = QProcess(self)
         self.renderer.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedErrorChannel)
         self.renderer.readyReadStandardOutput.connect(self.on_rendered)
